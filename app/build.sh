@@ -5,7 +5,7 @@ BT=$1; AJ=$2
 cd /home/claude/app
 rm -rf build; mkdir -p build/classes build/dex
 $BT/aapt2 compile --dir res -o build/res.zip
-$BT/aapt2 link -I $AJ --manifest AndroidManifest.xml -o build/base.apk build/res.zip --java build/gen --min-sdk-version 23 --target-sdk-version 23 --version-code 6 --version-name 2.0.2 -A assets
+$BT/aapt2 link -I $AJ --manifest AndroidManifest.xml -o build/base.apk build/res.zip --java build/gen --min-sdk-version 23 --target-sdk-version 23 --version-code 7 --version-name 2.0.3 -A assets
 javac -nowarn --release 8 -encoding UTF-8 -cp $AJ -d build/classes $(find src build/gen -name '*.java') 2>&1 | grep -v "^warning\|^Note" || true
 ls build/classes/fi/zukovits/kuvakehys/*.class >/dev/null
 python3 strip_mp.py $(find build/classes -name "*.class")

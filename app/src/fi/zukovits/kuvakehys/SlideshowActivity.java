@@ -468,7 +468,7 @@ public class SlideshowActivity extends Activity implements SensorEventListener {
         // Kuvan tiedot ja tänä päivänä -merkki
         Meta ma = Meta.of(a), mb = b != null ? Meta.of(b) : null;
         String label = ma.label();
-        if (mb != null) { String lb = mb.label(); if (!lb.isEmpty()) label = label.isEmpty() ? lb : label + "     |     " + lb; }
+        if (mb != null) { String lb = mb.label(); if (!lb.isEmpty() && !lb.equals(label)) label = label.isEmpty() ? lb : label + "     |     " + lb; }
         if (prefs.b("showInfo") && !label.isEmpty()) { infoLabel.setText(label); infoPill.setVisibility(View.VISIBLE); }
         else infoPill.setVisibility(View.GONE);
         int ya = Math.max(ma.yearsAgoToday(), mb != null ? mb.yearsAgoToday() : 0);
