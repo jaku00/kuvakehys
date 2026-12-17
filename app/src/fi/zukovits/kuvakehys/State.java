@@ -22,6 +22,7 @@ public final class State {
     public static volatile String weatherDetail = null;   // esim. "Pilvistä · ↑ −1° ↓ −6°"
     public static volatile String calendarStatus = "";
     public static volatile String weatherError = null;
+    public static volatile int certCount = 0;
     /** Tulevat kalenteritapahtumat valmiina riveinä. */
     public static volatile java.util.List<String> events = new java.util.ArrayList<>();
 

@@ -131,6 +131,88 @@ public final class IosViews {
         }
     }
 
+    /** Asetuskuvake: värillinen pyöristetty neliö ja valkoinen vektorisymboli (iOS-tyyli). */
+    public static class Icon extends View {
+        private final String kind;
+        private int bg;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG), back = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        public Icon(Context c, String kind, int bg) {
+            super(c);
+            this.kind = kind; this.bg = bg;
+            fill.setColor(Color.WHITE);
+            stroke.setColor(Color.WHITE);
+            stroke.setStyle(Paint.Style.STROKE);
+            stroke.setStrokeCap(Paint.Cap.ROUND);
+            stroke.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), s = Math.min(w, h);
+            back.setColor(bg);
+            c.drawRoundRect(new RectF(0, 0, w, h), s * 0.24f, s * 0.24f, back);
+            float cx = w / 2, cy = h / 2, u = s / 30f;   // 30 yksikön ruudukko
+            stroke.setStrokeWidth(2.2f * u);
+            android.graphics.Path p = new android.graphics.Path();
+            switch (kind) {
+                case "general":   // toisto
+                    p.moveTo(cx - 5 * u, cy - 8 * u); p.lineTo(cx + 8 * u, cy); p.lineTo(cx - 5 * u, cy + 8 * u); p.close();
+                    stroke.setStrokeWidth(1.6f * u); c.drawPath(p, fill); c.drawPath(p, stroke);
+                    break;
+                case "immich": {  // kuva: kehys, aurinko ja vuori
+                    stroke.setStrokeWidth(1.9f * u);
+                    c.drawRoundRect(new RectF(cx - 9 * u, cy - 7 * u, cx + 9 * u, cy + 7 * u), 2.5f * u, 2.5f * u, stroke);
+                    c.drawCircle(cx + 4 * u, cy - 2.5f * u, 1.8f * u, fill);
+                    p.moveTo(cx - 8 * u, cy + 6 * u); p.lineTo(cx - 3 * u, cy - 0.5f * u); p.lineTo(cx + 1 * u, cy + 3.5f * u);
+                    p.lineTo(cx + 3.5f * u, cy + 1.5f * u); p.lineTo(cx + 8 * u, cy + 6 * u); p.close();
+                    c.drawPath(p, fill);
+                    break;
+                }
+                case "info":      // kello
+                    c.drawCircle(cx, cy, 8.5f * u, stroke);
+                    c.drawLine(cx, cy, cx, cy - 5.5f * u, stroke);
+                    c.drawLine(cx, cy, cx + 4 * u, cy + 2 * u, stroke);
+                    break;
+                case "motion":    // kaksi aaltoa ja piste
+                    c.drawCircle(cx, cy, 2.2f * u, fill);
+                    stroke.setStrokeWidth(1.9f * u);
+                    for (int i = 0; i < 2; i++) {
+                        float r = (5.5f + i * 4) * u;
+                        RectF o = new RectF(cx - r, cy - r, cx + r, cy + r);
+                        c.drawArc(o, -50, 100, false, stroke);
+                        c.drawArc(o, 130, 100, false, stroke);
+                    }
+                    break;
+                case "display": { // kuunsirppi
+                    android.graphics.Path a = new android.graphics.Path(), b = new android.graphics.Path();
+                    a.addCircle(cx - 1 * u, cy, 8.5f * u, android.graphics.Path.Direction.CW);
+                    b.addCircle(cx + 4 * u, cy - 3.5f * u, 7.5f * u, android.graphics.Path.Direction.CW);
+                    a.op(b, android.graphics.Path.Op.DIFFERENCE);
+                    c.drawPath(a, fill);
+                    break;
+                }
+                case "home":      // talo
+                    p.moveTo(cx, cy - 9 * u); p.lineTo(cx + 9.5f * u, cy - 1 * u); p.lineTo(cx + 7 * u, cy - 1 * u);
+                    p.lineTo(cx + 7 * u, cy + 8 * u); p.lineTo(cx + 2.2f * u, cy + 8 * u); p.lineTo(cx + 2.2f * u, cy + 2.5f * u);
+                    p.lineTo(cx - 2.2f * u, cy + 2.5f * u); p.lineTo(cx - 2.2f * u, cy + 8 * u); p.lineTo(cx - 7 * u, cy + 8 * u);
+                    p.lineTo(cx - 7 * u, cy - 1 * u); p.lineTo(cx - 9.5f * u, cy - 1 * u); p.close();
+                    c.drawPath(p, fill);
+                    break;
+                default: {        // ratas
+                    for (int i = 0; i < 8; i++) {
+                        c.save();
+                        c.rotate(i * 45, cx, cy);
+                        c.drawRoundRect(new RectF(cx - 1.9f * u, cy - 10 * u, cx + 1.9f * u, cy - 5 * u), 0.8f * u, 0.8f * u, fill);
+                        c.restore();
+                    }
+                    c.drawCircle(cx, cy, 7 * u, fill);
+                    back.setColor(bg);
+                    c.drawCircle(cx, cy, 3.2f * u, back);
+                }
+            }
+        }
+    }
+
     static int blend(int a, int b, float t) {
         int ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
         int br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF;

@@ -16,7 +16,6 @@ import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
-import java.util.Collection;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
@@ -40,10 +39,23 @@ public final class Net {
             ks.load(null, null);
             CertificateFactory cf = CertificateFactory.getInstance("X.509");
             InputStream in = c.getAssets().open("cacert.pem");
-            Collection<? extends Certificate> certs = cf.generateCertificates(in);
-            in.close();
-            int n = 0;
-            for (Certificate cert : certs) ks.setCertificateEntry("ca" + (n++), cert);
+            String pem = new String(readAll(in), "US-ASCII");
+            // Android 6 ei jäsennä PEM-tiedostoa, jossa on kommentteja: puretaan lohkot itse
+            int n = 0, pos = 0;
+            while (true) {
+                int b = pem.indexOf("-----BEGIN CERTIFICATE-----", pos);
+                if (b < 0) break;
+                int e = pem.indexOf("-----END CERTIFICATE-----", b);
+                if (e < 0) break;
+                String body = pem.substring(b + 27, e).replaceAll("\\s", "");
+                pos = e + 25;
+                try {
+                    byte[] der = android.util.Base64.decode(body, android.util.Base64.DEFAULT);
+                    Certificate cert = cf.generateCertificate(new java.io.ByteArrayInputStream(der));
+                    ks.setCertificateEntry("ca" + (n++), cert);
+                } catch (Exception ignored) {}
+            }
+            State.certCount = n;
             TrustManagerFactory bundled = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
             bundled.init(ks);
             TrustManagerFactory system = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
@@ -61,7 +73,8 @@ public final class Net {
             factory = ctx.getSocketFactory();
             Log.i(TAG, "juurivarmenteita ladattu " + n);
         } catch (Exception e) {
-            Log.w(TAG, "varmenteiden lataus", e);
+            Log.e(TAG, "varmenteiden lataus", e);
+            State.certCount = -1;
         }
     }
 

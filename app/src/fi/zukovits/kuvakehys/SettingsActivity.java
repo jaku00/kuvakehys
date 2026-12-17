@@ -146,7 +146,7 @@ public class SettingsActivity extends Activity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(10), dp(9), dp(12), dp(9));
             if (sel) row.setBackground(Ui.round(Prefs.BLUE, dp(14), 0, 0));
-            row.addView(icon(s.glyph, sel ? 0x40FFFFFF : s.color, 30), new LinearLayout.LayoutParams(dp(30), dp(30)));
+            row.addView(new IosViews.Icon(this, s.id, s.color), new LinearLayout.LayoutParams(dp(30), dp(30)));
             TextView t = label(s.title, 17, sel ? Ui.MEDIUM : Ui.REGULAR, sel ? Color.WHITE : Ui.LABEL);
             t.setPadding(dp(12), 0, 0, 0);
             row.addView(t);
@@ -454,6 +454,7 @@ public class SettingsActivity extends Activity {
         final TextView owner = valueRow(card, "Laitehallinta", false);
         TextView ver = valueRow(card, "Versio", true);
         final TextView ipv = valueRow(card, "IP-osoite", true);
+        final TextView certs = valueRow(card, "Juurivarmenteet", true);
         try { ver.setText(getPackageManager().getPackageInfo(getPackageName(), 0).versionName); } catch (Exception ignored) {}
         live.add(new Runnable() { public void run() {
             DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
@@ -461,6 +462,7 @@ public class SettingsActivity extends Activity {
                     : dpm.isAdminActive(new ComponentName(SettingsActivity.this, AdminReceiver.class)) ? "Laitehallinta aktiivinen" : "Ei aktiivinen");
             String ip = ip();
             ipv.setText(ip == null ? "–" : ip);
+            certs.setText(State.certCount < 0 ? "virhe" : State.certCount + " kpl");
         }});
         LinearLayout act = group(null, null);
         actionRow(act, "Wi-Fi", Prefs.BLUE, false, new View.OnClickListener() {
