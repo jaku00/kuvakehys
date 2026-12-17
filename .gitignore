@@ -1,0 +1,6 @@
+app/build/
+*.keystore
+*.jks
+*.apk
+sdk/
+app/assets/local.properties

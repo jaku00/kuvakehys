@@ -1,0 +1,7 @@
+# Kopioi nimelle local.properties ja täytä. Tiedosto ei mene gitiin.
+shareUrl=http://IMMICH-PALVELIN:2283/share/JAKOAVAIN
+#placeName=Helsinki
+#lat=60.1699
+#lon=24.9384
+#calendarUrl=
+#haWebhook=

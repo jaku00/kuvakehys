@@ -1,0 +1,145 @@
+package fi.zukovits.kuvakehys;
+
+import android.content.Context;
+import android.util.Log;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.KeyStore;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
+import java.util.Collection;
+
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.TrustManagerFactory;
+import javax.net.ssl.X509TrustManager;
+
+/**
+ * HTTP-apurit. HTTPS:lle käytetään järjestelmän juurivarmenteiden lisäksi sovelluksen mukana tulevaa
+ * Mozillan juurivarmennelistaa, koska Android 6 ei tunne uusia juuria (esim. Let's Encrypt ISRG Root X1).
+ */
+public final class Net {
+    static final String TAG = "Kuvakehys";
+    private static SSLSocketFactory factory;
+
+    public static synchronized void init(Context c) {
+        if (factory != null) return;
+        try {
+            KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
+            ks.load(null, null);
+            CertificateFactory cf = CertificateFactory.getInstance("X.509");
+            InputStream in = c.getAssets().open("cacert.pem");
+            Collection<? extends Certificate> certs = cf.generateCertificates(in);
+            in.close();
+            int n = 0;
+            for (Certificate cert : certs) ks.setCertificateEntry("ca" + (n++), cert);
+            TrustManagerFactory bundled = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            bundled.init(ks);
+            TrustManagerFactory system = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            system.init((KeyStore) null);
+            final X509TrustManager a = first(system.getTrustManagers()), b = first(bundled.getTrustManagers());
+            X509TrustManager both = new X509TrustManager() {
+                public void checkClientTrusted(X509Certificate[] ch, String t) throws CertificateException { a.checkClientTrusted(ch, t); }
+                public void checkServerTrusted(X509Certificate[] ch, String t) throws CertificateException {
+                    try { a.checkServerTrusted(ch, t); } catch (CertificateException e) { b.checkServerTrusted(ch, t); }
+                }
+                public X509Certificate[] getAcceptedIssuers() { return a.getAcceptedIssuers(); }
+            };
+            SSLContext ctx = SSLContext.getInstance("TLS");
+            ctx.init(null, new TrustManager[]{both}, null);
+            factory = ctx.getSocketFactory();
+            Log.i(TAG, "juurivarmenteita ladattu " + n);
+        } catch (Exception e) {
+            Log.w(TAG, "varmenteiden lataus", e);
+        }
+    }
+
+    private static X509TrustManager first(TrustManager[] tms) {
+        for (TrustManager t : tms) if (t instanceof X509TrustManager) return (X509TrustManager) t;
+        throw new IllegalStateException("ei X509TrustManageria");
+    }
+
+    public static HttpURLConnection open(String url, int readTimeoutMs) throws IOException {
+        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+        if (h instanceof HttpsURLConnection && factory != null) ((HttpsURLConnection) h).setSSLSocketFactory(factory);
+        h.setConnectTimeout(15000);
+        h.setReadTimeout(readTimeoutMs);
+        h.setRequestProperty("User-Agent", "Kuvakehys/2.0 (Android)");
+        h.setInstanceFollowRedirects(true);
+        return h;
+    }
+
+    static String safe(String url) { return url.replaceAll("(key|slug)=[^&]+", "$1=***"); }
+
+    private static HttpURLConnection get(String url) throws IOException {
+        HttpURLConnection h = open(url, 60000);
+        h.setRequestProperty("Accept", "application/json, text/calendar, image/*, */*");
+        int code = h.getResponseCode();
+        if (code != 200) {
+            String body = "";
+            try { InputStream es = h.getErrorStream(); if (es != null) body = new String(readAll(es), "UTF-8"); } catch (Exception ignored) {}
+            h.disconnect();
+            if (body.length() > 200) body = body.substring(0, 200);
+            throw new IOException("HTTP " + code + " " + safe(url) + " " + body);
+        }
+        return h;
+    }
+
+    public static String getString(String url) throws IOException {
+        HttpURLConnection h = get(url);
+        try { return new String(readAll(h.getInputStream()), "UTF-8"); } finally { h.disconnect(); }
+    }
+
+    public static void download(String url, File target) throws IOException {
+        HttpURLConnection h = get(url);
+        File tmp = new File(target.getPath() + ".tmp");
+        try {
+            InputStream in = h.getInputStream();
+            FileOutputStream out = new FileOutputStream(tmp);
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            try { while ((n = in.read(buf)) > 0) out.write(buf, 0, n); } finally { out.close(); in.close(); }
+            if (!tmp.renameTo(target)) throw new IOException("rename");
+        } finally {
+            h.disconnect();
+            if (tmp.exists()) tmp.delete();
+        }
+    }
+
+    public static int postJson(String url, String json) throws IOException {
+        HttpURLConnection h = open(url, 15000);
+        h.setDoOutput(true);
+        h.setRequestMethod("POST");
+        h.setRequestProperty("Content-Type", "application/json");
+        byte[] b = json.getBytes("UTF-8");
+        h.setFixedLengthStreamingMode(b.length);
+        OutputStream o = h.getOutputStream();
+        o.write(b);
+        o.close();
+        int code = h.getResponseCode();
+        h.disconnect();
+        return code;
+    }
+
+    public static byte[] readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        in.close();
+        return bo.toByteArray();
+    }
+
+    private Net() {}
+}
