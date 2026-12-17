@@ -8,8 +8,8 @@ echo.
 echo === Kuvakehys: tallenna ja julkaise GitHubiin ===
 echo.
 rem Tekijatiedot tahan repoon, jos niita ei ole asetettu
-git config user.email >nul 2>&1 || git config user.email "jaku00@users.noreply.github.com"
-git config user.name >nul 2>&1 || git config user.name "Janek Zukovits"
+git config user.name >nul 2>&1 || (set /p GN=Nimesi gitiin: & git config user.name "!GN!")
+git config user.email >nul 2>&1 || (set /p GE=Sahkoposti gitiin, esim. kayttaja@users.noreply.github.com: & git config user.email "!GE!")
 git pull --rebase --autostash -q
 echo Muutokset:
 git status --short
@@ -41,6 +41,6 @@ git push -q
 if errorlevel 1 (echo Push epaonnistui. & pause & exit /b 1)
 echo.
 for /f %%H in ('git rev-parse --short HEAD') do echo Julkaistu: %%H  "!MSG!"
-echo https://github.com/jaku00/kuvakehys
+for /f "delims=" %%U in ('git remote get-url origin') do echo %%U
 echo.
 pause
