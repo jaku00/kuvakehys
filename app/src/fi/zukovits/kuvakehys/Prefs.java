@@ -125,6 +125,10 @@ public final class Prefs {
 
     public Prefs(Context c) {
         sp = c.getSharedPreferences("asetukset", Context.MODE_PRIVATE);
+        // Versio 1 tallensi kaikki asetukset kerralla (myös kellon pois päältä) -> palautetaan uudet oletukset
+        if (sp.getInt("schema", 1) < 2) {
+            sp.edit().remove("showClock").remove("cameraFront").putInt("schema", 2).apply();
+        }
         synchronized (Prefs.class) {
             if (local == null) {
                 local = new java.util.Properties();

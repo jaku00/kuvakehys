@@ -122,7 +122,7 @@ public final class ImmichSync {
         }
         if (metaFetched > 0) Meta.invalidate();
         State.imageCount = images;
-        Log.i(TAG, "sync valmis: kuvia " + images + ", ladattu " + downloaded + ", metatietoja " + metaFetched + ", epäonnistui " + failed);
+        Log.e(TAG, "sync valmis: kuvia " + images + ", ladattu " + downloaded + ", metatietoja " + metaFetched + ", epäonnistui " + failed);
         State.syncStatus = stamp() + " · " + images + " kuvaa" + (downloaded > 0 ? ", " + downloaded + " uutta" : "")
                 + (removed > 0 ? ", " + removed / 2 + " poistettu" : "") + (failed > 0 ? ", " + failed + " epäonnistui" : "");
     }

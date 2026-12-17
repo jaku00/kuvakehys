@@ -42,8 +42,10 @@ public final class Info {
             State.weatherText = symbol(code, day) + "  " + deg(t);
             String place = p.s("placeName").trim();
             State.weatherDetail = (place.isEmpty() ? "" : place + " · ") + describe(code) + range;
+            State.weatherError = null;
         } catch (Exception e) {
-            Log.w(TAG, "sää: " + e.getMessage());
+            Log.e(TAG, "sää: " + e);
+            State.weatherError = e.toString();
         }
     }
 
@@ -111,7 +113,7 @@ public final class Info {
             State.events = lines;
             State.calendarStatus = evs.size() + " tapahtumaa, tulevia " + up.size();
         } catch (Exception e) {
-            Log.w(TAG, "kalenteri: " + e.getMessage());
+            Log.e(TAG, "kalenteri: " + e);
             State.calendarStatus = "virhe: " + e.getMessage();
         }
     }

@@ -406,7 +406,8 @@ public class SettingsActivity extends Activity {
             screen.setText(prefs.isNight() ? "Yötila" : "Päällä · valmiustilaan " + prefs.awakeMinutes() + " min kuluttua viimeisestä liikkeestä");
             immich.setText(State.syncStatus);
             cam.setText(State.cameraStatus);
-            wx.setText(State.weatherText == null ? (prefs.b("weather") ? "haetaan…" : "pois") : State.weatherText + "   " + State.weatherDetail);
+            wx.setText(!prefs.b("weather") ? "pois" : State.weatherText != null ? State.weatherText + "   " + State.weatherDetail
+                    : State.weatherError != null ? "virhe: " + State.weatherError : "haetaan…");
         }});
 
         LinearLayout act = group(null, null);

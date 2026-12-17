@@ -176,6 +176,11 @@ tunne JDK 21:n muotoa, ks. `strip_mp.py`), tekee dex-tiedoston (d8) ja allekirjo
 > Päivitys on allekirjoitettava samalla avaimella. Muuten sovellus on poistettava, ja device owner -tilan saa takaisin
 > vain tehdasasetusten palautuksella.
 
+## Muutosten julkaisu
+
+`julkaise.bat` (Windows) hakee ensin uusimmat muutokset GitHubista ja näyttää muuttuneet tiedostot. Sen jälkeen se kysyy
+kuvauksen, tekee commitin ja pushaa. Skripti keskeytyy, jos muutoksissa on allekirjoitusavain tai `local.properties`.
+
 ## Rakenne
 
 ```
